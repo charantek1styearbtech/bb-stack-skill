@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect to VPS &amp; Open Claude Code — bb-stack runbook</title>
+<style>
+  :root{--bg:#0f1115;--card:#171b22;--line:#2a3038;--txt:#e6edf3;--dim:#9aa7b4;--acc:#58a6ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--code:#0b0e13}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{padding:2rem 1rem 1rem;text-align:center}
+  header h1{margin:.2rem 0;font-size:1.8rem}
+  header p{color:var(--dim);margin:.2rem 0 0}
+  main{max-width:920px;margin:0 auto;padding:0 1rem 3rem}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.3rem;margin:1rem 0}
+  h2{margin:.2rem 0 .8rem;font-size:1.25rem}
+  h2 .n{display:inline-flex;align-items:center;justify-content:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--acc);color:#06121f;font-size:1rem;margin-right:.5rem;vertical-align:middle}
+  code{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.08rem .35rem;font-size:.92em}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem;overflow-x:auto;position:relative}
+  pre code{background:none;border:0;padding:0;font-size:.92rem}
+  .copy{position:absolute;top:.45rem;right:.45rem;background:#21262d;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:.2rem .55rem;cursor:pointer;font-size:.8rem}
+  table{border-collapse:collapse;width:100%;margin:.6rem 0}
+  th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+  th{background:#1d232e}
+  .ok{color:var(--ok);font-weight:700}.warn{color:var(--warn);font-weight:700}.bad{color:var(--bad);font-weight:700}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.7rem}
+  .fact{background:#1d232e;border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}
+  .fact b{display:block;color:var(--dim);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.2rem}
+  .note{border-left:4px solid var(--acc);background:#16202e;padding:.7rem 1rem;border-radius:0 10px 10px 0;margin:.8rem 0}
+  .warnbox{border-left-color:var(--warn);background:#2a2113}
+  ol,ul{padding-left:1.3rem}
+  kbd{background:#21262d;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:.05rem .4rem;font-size:.85em}
+  footer{text-align:center;color:var(--dim);padding:1rem;font-size:.9rem}
+  @media print{body{background:#fff;color:#111}section,.fact{border-color:#bbb}pre,code{background:#f4f4f4;color:#111}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Connect to VPS &amp; Open Claude Code</h1>
+  <p>bb-stack runbook — Oracle Cloud instance, tmux sessions, proxy-auth Claude Code, verified MCPs &amp; tools</p>
+</header>
+<main>
+
+<section>
+  <h2>Instance at a glance</h2>
+  <div class="facts">
+    <div class="fact"><b>Public IP</b><code>152.67.30.9</code></div>
+    <div class="fact"><b>OS / user</b>Ubuntu 24.04 · <code>ubuntu</code></div>
+    <div class="fact"><b>SSH key (private, on your PC)</b><code>C:\Users\chara\.ssh\oracle_bb</code></div>
+    <div class="fact"><b>Repo</b><code>~/bb-stack</code> (whole claude-bug-bounty) </div>
+    <div class="fact"><b>Python env</b><code>~/bb-stack/venv</code></div>
+    <div class="fact"><b>Claude proxy</b><code>stainable-enunciate-footnote.ngrok-free.dev</code></div>
+  </div>
+  <div class="note"><b>Key fingerprint (ours):</b> <code>SHA256:xr7lAe8jKmvSQ4mLF5Hvie1fXgOrKmLYotYrUuwdi9U</code> — every instance you create with `oracle_bb.pub` uploaded must show this in Metadata → <code>ssh_authorized_keys</code>. The Downloads key (`ssh-key-2026-12-18.key`) belongs to an older console-generated pair; do not mix them.</div>
+</section>
+
+<section>
+  <h2><span class="n">1</span>Connect over SSH (Windows → Git Bash)</h2>
+  <p>Open <b>Git Bash</b> on your PC (PowerShell may not have <code>ssh</code> installed), then:</p>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>ssh -o IdentitiesOnly=yes -i ~/.ssh/oracle_bb ubuntu@152.67.30.9</code></pre>
+  <ul>
+    <li>First connection: type <code>yes</code> to accept the host fingerprint.</li>
+    <li>Angle brackets <code>&lt; &gt;</code> in guides are placeholders — never type them literally.</li>
+    <li>Success = prompt <code>ubuntu@instance-…:~$</code>. Sanity check: <code>whoami</code> → <code>ubuntu</code>, <code>hostname</code>.</li>
+    <li>From your phone: any SSH app (Termius, Blink) with the same private key imported works identically.</li>
+  </ul>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>whoami
+hostname
+sudo apt update</code></pre>
+</section>
+
+<section>
+  <h2><span class="n">2</span>tmux — keep Claude alive while you disconnect</h2>
+  <p>Claude Code runs <b>inside tmux</b> so hunting continues when your laptop/phone disconnects.</p>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>sudo apt install -y tmux        # once, if missing
+tmux new -s hunt                 # start a session named "hunt"
+tmux ls                          # list sessions
+tmux attach -t hunt              # reattach</code></pre>
+  <table>
+    <tr><th>Keys</th><th>Action</th></tr>
+    <tr><td><kbd>Ctrl-b</kbd> then <kbd>d</kbd></td><td>Detach — Claude keeps running, terminal closes safely</td></tr>
+    <tr><td><kbd>Ctrl-b</kbd> then <kbd>c</kbd> / <kbd>n</kbd> / <kbd>p</kbd></td><td>New window / next / previous window</td></tr>
+    <tr><td><kbd>Ctrl-b</kbd> then <kbd>%</kbd> or <kbd>"</kbd></td><td>Split pane (vertical / horizontal)</td></tr>
+    <tr><td><kbd>Ctrl-b</kbd> then <kbd>[</kbd>, then <kbd>q</kbd></td><td>Scroll up in pane, exit scroll mode</td></tr>
+    <tr><td><kbd>Ctrl-b</kbd> then <kbd>:</kbd> <code>kill-session -t hunt</code></td><td>Kill a session</td></tr>
+  </table>
+  <div class="note warnbox"><b>One tmux window per hunt.</b> Never run the same Claude session from two terminals — split panes/windows for parallel views instead.</div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Open Claude Code (proxy auth — skip the login menu)</h2>
+  <p>Your proxy is the ngrok aggregator (385 models incl. `sonnet`/`haiku` aliases and DeepSeek/NVIDIA routes). It speaks Anthropic Messages, so point Claude Code at it with env vars. <b>Do not select 1/2/3</b> in any login menu — if the menu appears, press <kbd>Ctrl-C</kbd>, set the vars below, relaunch.</p>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>cd ~/bb-stack
+source venv/bin/activate        # (venv) prefix should appear — repo tools need it
+
+export ANTHROPIC_BASE_URL="https://stainable-enunciate-footnote.ngrok-free.dev"
+export ANTHROPIC_AUTH_TOKEN="&lt;your-proxy-token&gt;"
+export ANTHROPIC_MODEL="deepseek/deepseek-v4.1-flash-1017-free"
+export ANTHROPIC_SMALL_FAST_MODEL="haiku"
+unset CLAUDE_CODE_OAUTH_TOKEN</code></pre>
+  <p>Persist for future shells (append once):</p>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>cat >> ~/.bashrc <<'EOF'
+export PATH="$HOME/.local/bin:$PATH"
+export ANTHROPIC_BASE_URL="https://stainable-enunciate-footnote.ngrok-free.dev"
+export ANTHROPIC_AUTH_TOKEN="&lt;your-proxy-token&gt;"
+export ANTHROPIC_MODEL="deepseek/deepseek-v4.1-flash-1017-free"
+export ANTHROPIC_SMALL_FAST_MODEL="haiku"
+EOF</code></pre>
+  <p>Quick auth test, then the real session:</p>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>claude -p "Reply with exactly: OK" --model deepseek/deepseek-v4.1-flash-1017-free
+claude --name hunt-main --plugin-dir ~/bb-stack</code></pre>
+  <ol>
+    <li>Inside Claude: <code>/status</code> — confirm custom base URL + model.</li>
+    <li><code>/mcp</code> — all four should show connected: <code>hackerone</code>, <code>bughunter</code>, <code>email</code> (plugin), <code>playwright</code> (user scope).</li>
+    <li><code>/bb-stack --bill</code> — skill smoke test. Then detach with <kbd>Ctrl-b</kbd> <kbd>d</kbd>.</li>
+  </ol>
+  <div class="note warnbox"><b>Model not found?</b> Switch main model to the alias in your proxy list: <code>export ANTHROPIC_MODEL="sonnet"</code> (small-fast stays <code>haiku</code>), retest. <b>ngrok offline?</b> <code>ERR_NGROK_3200</code> means your Windows proxy + <code>ngrok http --domain stainable-enunciate-footnote.ngrok-free.dev &lt;port&gt;</code> must be running — the VPS depends on it.</div>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Verify tools &amp; MCPs (already installed)</h2>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>cd ~/bb-stack && source venv/bin/activate
+for t in nmap subfinder httpx nuclei ffuf amass gau dalfox subjack sisakulint cicd_scanner; do echo $t $(command -v $t); done
+node --version && uv --version && claude --version</code></pre>
+  <p>Every binary resolves under <code>~/bb-stack/venv/bin/</code> (symlinked; real binaries in <code>~/go/bin</code>, apt and <code>/usr/local/bin</code>). Browser automation: Chromium + headless shell in <code>~/.cache/ms-playwright</code>. Email MCP config: <code>~/.config/email-mcp/config.toml</code> (600, never print it).</p>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Sessions: resume, rename, clear</h2>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>claude --continue                 # most recent session in ~/bb-stack
+claude --resume                   # picker — choose by name/time
+claude --resume &lt;id&gt; --fork-session   # branch a copy; original untouched</code></pre>
+  <ul>
+    <li><code>/resize</code>-style confusion aside: <code>/resume</code> picker, <code>/clear</code> (fresh context between targets), <code>/compact</code> (compress long session), <code>/rename</code>, <code>/export</code> (save transcript) are the in-session verbs.</li>
+    <li>Durable hunt memory is <b>not</b> the chat: it's <code>recon/&lt;target&gt;/bb-stack.json</code>. A fresh Claude session re-running <code>/bb-stack &lt;target&gt;</code> resumes from state (finished work isn't repeated).</li>
+    <li>Transcripts live in <code>~/.claude/projects/-home-ubuntu-bb-stack/</code> — treat as sensitive, never share publicly.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Troubleshooting</h2>
+  <table>
+    <tr><th>Symptom</th><th>Cause → Fix</th></tr>
+    <tr><td><code>Permission denied (publickey)</code></td><td>Wrong key for this instance. Use <code>-i ~/.ssh/oracle_bb</code> with <code>-o IdentitiesOnly=yes</code>; verify instance Metadata fingerprint = <code>xr7lAe8jKmvSQ4mLF5Hvie1fXgOrKmLYotYrUuwdi9U</code>. The Downloads key belongs to a different instance.</td></tr>
+    <tr><td><code>claude: command not found</code></td><td>Non-interactive shells miss <code>~/.local/bin</code>. <code>export PATH="$HOME/.local/bin:$PATH"</code> (already in <code>~/.bashrc</code>).</td></tr>
+    <tr><td>Login menu (1/2/3) appears</td><td>Auth env vars unset in this shell. <kbd>Ctrl-C</kbd>, re-export §3 vars, relaunch. Never pick 3 unless Bedrock/Vertex/Foundry is really yours.</td></tr>
+    <tr><td><code>model not found</code></td><td>Switch <code>ANTHROPIC_MODEL</code> to <code>sonnet</code> alias (see §3 note) and retest.</td></tr>
+    <tr><td>MCP shows <code>ENOENT uv</code></td><td>Fixed by uv install — if it recurs: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code>, ensure <code>~/.local/bin</code> on PATH.</td></tr>
+    <tr><td>CAPTCHA blocks signup</td><td>Rule 11 tunnel handoff: you solve it in your browser (below), session lands in the vault. Never auto-solve.</td></tr>
+    <tr><td>Git Bash paste does nothing</td><td><kbd>Ctrl-Shift-V</kbd> or right-click → Paste. Plain Ctrl-V is quoted-insert in bash.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">7</span>First hunt &amp; cleanup</h2>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code># scope smoke test (denylist: absent-from-exclusions = IN, excluded = OUT)
+/bb-stack example.com --bill
+python3 bughunter/tools/scope_checker.py other.example.org --domain '*.example.com' --explain --scope-mode denylist
+python3 bughunter/tools/scope_checker.py api.example.com --domain '*.example.com' --exclude-domain api.example.com --explain --scope-mode denylist</code></pre>
+  <ul>
+    <li>Real hunt: inside Claude <code>/bb-stack &lt;target&gt;</code> (defaults: 2 specialists max, temp files in <code>recon/&lt;target&gt;/hunt-tmp/</code>, auto-cleaned; operator questions arrive by Gmail reply, Rule 10).</li>
+    <li><span class="bad">Terminate the old E5</span> (130.210.72.40) with boot-volume deletion — it's inaccessible and burns trial credits hourly. Keep only the instance you actually use.</li>
+    <li>Check **Billing → Cost Analysis** weekly; decide delete-vs-upgrade before trial expiry.</li>
+    <li>Never share: private keys, proxy token, email-MCP config, vault <code>.env</code> contents, session transcripts.</li>
+  </ul>
+</section>
+
+</main>
+<footer>bb-stack VPS runbook · generated for instance 152.67.30.9 · verify fingerprints/endpoints at time of use</footer>
+<script>
+function cp(btn){
+  const code = btn.parentElement.querySelector('code').innerText;
+  navigator.clipboard && navigator.clipboard.writeText(code);
+  btn.textContent = 'Copied';
+  setTimeout(()=>btn.textContent='Copy', 1500);
+}
+</script>
+</body>
+</html>
