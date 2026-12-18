@@ -98,14 +98,20 @@ export ANTHROPIC_AUTH_TOKEN="&lt;your-proxy-token&gt;"
 export ANTHROPIC_MODEL="deepseek/deepseek-v4.1-flash-1017-free"
 export ANTHROPIC_SMALL_FAST_MODEL="haiku"
 unset CLAUDE_CODE_OAUTH_TOKEN</code></pre>
-  <p>Persist for future shells (append once):</p>
-  <pre><button class="copy" onclick="cp(this)">Copy</button><code>cat >> ~/.bashrc <<'EOF'
+  <p>Persist for future shells (append once — first delete any old/duplicated
+  <code>ANTHROPIC_</code> lines so a typo'd line can't linger and break every new shell):</p>
+  <pre><button class="copy" onclick="cp(this)">Copy</button><code>sed -i '/ANTHROPIC_/d' ~/.bashrc
+cat >> ~/.bashrc <<'EOF'
 export PATH="$HOME/.local/bin:$PATH"
 export ANTHROPIC_BASE_URL="https://stainable-enunciate-footnote.ngrok-free.dev"
-export ANTHROPIC_AUTH_TOKEN="&lt;your-proxy-token&gt;"
+export ANTHROPIC_AUTH_TOKEN="&lt;your-real-proxy-token&gt;"
 export ANTHROPIC_MODEL="deepseek/deepseek-v4.1-flash-1017-free"
 export ANTHROPIC_SMALL_FAST_MODEL="haiku"
-EOF</code></pre>
+EOF
+source ~/.bashrc
+echo $ANTHROPIC_BASE_URL
+echo $ANTHROPIC_MODEL</code></pre>
+  <div class="note warnbox"><b>Never use a placeholder like <code>DUMMY</code> as the token</b> — auth will fail. And mind the exact model spelling: <code>deepseek/deepseek-v4.1-flash-1017-free</code> (no extra hyphen after <code>v</code>).</div>
   <p>Quick auth test, then the real session:</p>
   <pre><button class="copy" onclick="cp(this)">Copy</button><code>claude -p "Reply with exactly: OK" --model deepseek/deepseek-v4.1-flash-1017-free
 claude --name hunt-main --plugin-dir ~/bb-stack</code></pre>
@@ -144,6 +150,7 @@ claude --resume &lt;id&gt; --fork-session   # branch a copy; original untouched<
     <tr><td><code>Permission denied (publickey)</code></td><td>Wrong key for this instance. Use <code>-i ~/.ssh/oracle_bb</code> with <code>-o IdentitiesOnly=yes</code>; verify instance Metadata fingerprint = <code>xr7lAe8jKmvSQ4mLF5Hvie1fXgOrKmLYotYrUuwdi9U</code>. The Downloads key belongs to a different instance.</td></tr>
     <tr><td><code>claude: command not found</code></td><td>Non-interactive shells miss <code>~/.local/bin</code>. <code>export PATH="$HOME/.local/bin:$PATH"</code> (already in <code>~/.bashrc</code>).</td></tr>
     <tr><td>Login menu (1/2/3) appears</td><td>Auth env vars unset in this shell. <kbd>Ctrl-C</kbd>, re-export §3 vars, relaunch. Never pick 3 unless Bedrock/Vertex/Foundry is really yours.</td></tr>
+    <tr><td><code>export: `ANTHROPIC_AUTH_TOKEN+…': not a valid identifier</code></td><td>Typo in <code>~/.bashrc</code> (<code>+</code> instead of <code>=</code>) left from an earlier append. Fix: <code>sed -i '/ANTHROPIC_/d' ~/.bashrc</code>, re-add the §3 block with your real token, then <code>source ~/.bashrc</code>. A placeholder token (<code>DUMMY</code>) passes this step but fails auth later.</td></tr>
     <tr><td><code>model not found</code></td><td>Switch <code>ANTHROPIC_MODEL</code> to <code>sonnet</code> alias (see §3 note) and retest.</td></tr>
     <tr><td>MCP shows <code>ENOENT uv</code></td><td>Fixed by uv install — if it recurs: <code>curl -LsSf https://astral.sh/uv/install.sh | sh</code>, ensure <code>~/.local/bin</code> on PATH.</td></tr>
     <tr><td>CAPTCHA blocks signup</td><td>Rule 11 tunnel handoff: you solve it in your browser (below), session lands in the vault. Never auto-solve.</td></tr>
