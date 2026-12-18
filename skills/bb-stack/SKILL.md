@@ -126,7 +126,9 @@ disobey, never silently violate.
    (cookies/JWTs) in the gitignored per-role vault
    `recon/<target>/sessions/<role>.env` (see `references/state-schemas.md`),
    referenced everywhere else by env-var name only. Browser profiles stay
-   per-role isolated.
+   per-role isolated. Non-secret alias records persist across programs in
+   `hunt-memory/operator_aliases.json` (gitignored, Rule 11) — usernames /
+   email aliases / vault refs only, never passwords, OTPs, or tokens.
 5. **RAG is injected, not retrieved.** RAG is already implemented upstream;
    relevant knowledge arrives injected with the original request. This stack
    never queries a knowledge base or implements retrieval. The CSO/Prompt
@@ -184,6 +186,30 @@ another agent's
    still answer live in-session; email is the async default when the
    operator is away. No email MCP configured → fallback is receipt
    `blocked_on_operator` only; never guess an answer.
+11. **CAPTCHA/OTP gates are solved by the operator through a tunnel
+   handoff — never by the model.** When a headed Playwright tab hits a
+   CAPTCHA, or a code exists that only the operator holds (SMS/voice/app;
+   email-readable alias OTPs still prefer the email MCP), the Manager
+   serves the handoff surface on loopback only (`/otp` entry page from
+   `bughunter/tools/captcha_demo_server.py`, or the headed tab itself via
+   Xvfb + x11vnc/noVNC for a real CAPTCHA page) and exposes it with a
+   Cloudflare tunnel (`cloudflared tunnel --protocol http2 --url
+   http://127.0.0.1:<port>`; http2 fallback where QUIC/UDP is blocked;
+   poll public DNS until the hostname resolves — quick-tunnel DNS took
+   ~3 min live). The operator opens the link in any browser (phone OK)
+   and solves/types it there; OTPs are memory-only in the handoff server
+   (5-min TTL, single-use, token-gated loopback poll by the agent, never
+   written to state/disk/logs), CAPTCHA sessions are then extracted to
+   the per-role vault as usual, and tunnel+VNC die on solve or timeout.
+   Named tunnel + Access (operator email only) preferred when configured;
+   quick-tunnel URLs are capability secrets — short-lived, treat like
+   passwords. No vision-model or auto solving, no bypass: the human
+   solves, the stack only transports and consumes. **Alias reuse:** before
+   provisioning, check the operator alias registry
+   (`hunt-memory/operator_aliases.json`, gitignored — usernames/email
+   aliases/portal/vault refs per program+role, never passwords/OTPs);
+   reuse matching aliases (e.g. the HackerOne account) across hunts and
+   register new accounts there on success.
 
 ## Parse (Stage 0)
 
@@ -302,7 +328,13 @@ immediately (portal + exact action) and continue unauthenticated work.
 On success, extract cookies + access/refresh/id JWTs into the per-role
 vault (`recon/<target>/sessions/<role>.env`); specialists receive vault
 refs + env-var names only. Missing user details (aliases) → ask the
-operator; never invent identities.
+operator; never invent identities. **Before creating anything, check the
+operator alias registry** (`hunt-memory/operator_aliases.json`): reuse
+matching program+role aliases (e.g. the HackerOne username) across hunts,
+update `last_used_at` on use, and register new accounts there on success
+(username / email alias / portal / vault_ref only — passwords stay in the
+operator's password manager). CAPTCHA and operator-held OTP gates use the
+Rule-11 tunnel handoff.
 
 ### Stage 2 — Plan
 

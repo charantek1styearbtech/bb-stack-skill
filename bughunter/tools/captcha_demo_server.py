@@ -19,10 +19,13 @@ Binds 127.0.0.1 only. Stdlib only, no dependencies.
 """
 
 import argparse
+import html
 import json
 import random
 import secrets
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
 
 CATEGORIES = ("vehicles", "animals", "food")
 _TILE_POOL = [
@@ -90,6 +93,41 @@ document.getElementById('go').onclick=async()=>{
 };
 </script></body></html>"""
 
+_OTP_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bb-stack OTP entry — operator handoff</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:16px;max-width:480px}
+  input{font-size:28px;letter-spacing:8px;width:100%;padding:14px;text-align:center}
+  button{font-size:18px;padding:12px 24px;width:100%;margin-top:12px}
+  #msg{font-weight:700;margin-top:12px}
+</style></head><body>
+<h2>bb-stack OTP entry</h2>
+<p>Type the code from your email/SMS/app for task <strong>__QID__</strong>.
+It is used once, immediately, and never stored.</p>
+<form id="f">
+  <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code"
+         maxlength="10" required placeholder="••••••">
+  <button type="submit">Submit code</button>
+</form>
+<p id="msg"></p>
+<script>
+const qid = new URLSearchParams(location.search).get('q_id') || 'demo';
+document.getElementById('f').onsubmit = async (e) => {
+  e.preventDefault();
+  const code = document.getElementById('code').value.trim();
+  const r = await fetch('/otp/submit', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({q_id: qid, code})});
+  const d = await r.json();
+  document.getElementById('msg').textContent = d.stored
+    ? 'Received — the agent will use it now. You can close this page.'
+    : 'Rejected — check the code and retry.';
+};
+</script></body></html>"""
+
+
 
 class _Handler(BaseHTTPRequestHandler):
     # challenge state lives on the server instance:
@@ -106,18 +144,40 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _html(self, text):
+        body = text.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
-        if self.path == "/":
-            body = _PAGE.encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        elif self.path == "/challenge.json":
+        parsed = urlparse(self.path)
+        route, query = parsed.path, parse_qs(parsed.query)
+        if route == "/":
+            self._html(_PAGE)
+        elif route == "/otp":
+            q_id = html.escape(query.get("q_id", ["demo"])[0])
+            self._html(_OTP_PAGE.replace("__QID__", q_id))
+        elif route == "/otp/poll":
+            # Agent-side retrieval (loopback + handoff token). Public submit
+            # side is /otp/submit; the code is memory-only, single-use.
+            if self.headers.get("X-Handoff-Token") != self.server.handoff_token:
+                self._json(403, {"available": False, "error": "bad token"})
+                return
+            q_id = query.get("q_id", ["demo"])[0]
+            entry = self.server.otp_store.get(q_id)
+            if entry is None or entry["expires_at"] < time.time():
+                self.server.otp_store.pop(q_id, None)
+                self._json(404, {"available": False})
+                return
+            del self.server.otp_store[q_id]  # single-use: consume now
+            self._json(200, {"available": True, "code": entry["code"]})
+        elif route == "/challenge.json":
             self._json(200, {"category": self.server.captcha_category,
                              "tiles": self.server.captcha_tiles})
-        elif self.path == "/whoami":
+        elif route == "/whoami":
             cookie = self.headers.get("Cookie", "")
             authed = any(f"bb_demo_session={tok}" in cookie
                          for tok in self.server.sessions)
@@ -126,14 +186,27 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path != "/verify":
-            self._json(404, {"error": "not found"})
-            return
         length = int(self.headers.get("Content-Length") or 0)
         try:
             payload = json.loads(self.rfile.read(length) or b"{}")
         except (ValueError, TypeError):
             payload = {}
+        if self.path == "/otp/submit":
+            # Operator typed the code in the tunnel page. Memory-only,
+            # 5-minute TTL, single-use, never written to disk or logs;
+            # the agent retrieves it once via /otp/poll (token-gated).
+            q_id = str(payload.get("q_id") or "demo")
+            code = str(payload.get("code") or "").strip()
+            if not code or len(code) > 16:
+                self._json(400, {"stored": False})
+                return
+            self.server.otp_store[q_id] = {
+                "code": code, "expires_at": time.time() + 300}
+            self._json(200, {"stored": True, "expires_in": 300})
+            return
+        if self.path != "/verify":
+            self._json(404, {"error": "not found"})
+            return
         if verify(payload.get("selected"), self.server.captcha_targets):
             token = secrets.token_hex(16)
             self.server.sessions.add(token)
@@ -153,6 +226,8 @@ def make_server(host: str, port: int, seed: int) -> ThreadingHTTPServer:
     server.captcha_tiles = challenge["tiles"]
     server.captcha_targets = challenge["targets"]
     server.sessions = set()
+    server.otp_store = {}  # q_id -> {"code": str, "expires_at": float}; memory-only
+    server.handoff_token = secrets.token_urlsafe(24)
     return server
 
 
@@ -166,8 +241,9 @@ def main(argv=None) -> None:
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         raise SystemExit("demo server binds loopback only (127.0.0.1/localhost)")
     server = make_server(args.host, args.port, args.seed)
-    print(f"captcha demo listening on http://{args.host}:{server.server_address[1]}/")
-    print(f"challenge category: {server.captcha_category}")
+    print(f"captcha demo listening on http://{args.host}:{server.server_address[1]}/", flush=True)
+    print(f"challenge category: {server.captcha_category}", flush=True)
+    print(f"handoff_token={server.handoff_token}", flush=True)  # agent-side poll credential (terminal only)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -315,6 +315,35 @@ def test_email_question_rule10_wait_for_gmail_reply():
     assert "Never" in cso and "guess an operator answer" in cso
 
 
+def test_rule11_captcha_otp_tunnel_and_alias_registry():
+    """Rule 11: CAPTCHA/operator-held OTPs go through a loopback Cloudflare
+    tunnel handoff (human solves, OTP memory-only single-use, tunnel dies
+    after); program aliases persist in the gitignored operator registry
+    for reuse across hunts — passwords/OTPs never stored there."""
+    skill = _read(SKILL_DIR / "SKILL.md")
+    assert "CAPTCHA/OTP gates are solved by the operator through a tunnel" in skill
+    assert "cloudflared tunnel --protocol http2" in skill
+    assert "memory-only in the handoff server" in skill
+    assert "5-min TTL, single-use" in skill
+    assert "operator_aliases.json" in skill
+    assert "No vision-model or auto solving" in skill
+    schema = _read(SKILL_DIR / "references" / "state-schemas.md")
+    assert "Operator alias registry" in schema
+    assert '"alias_ref"' in schema
+    assert '"program": "hackerone"' in schema
+    assert "Never stored here" in schema
+    template = _read(SKILL_DIR / "references" / "task-prompt-template.md")
+    assert "Tunnel handoff (Rule 11)" in template
+    assert "handoff:otp_tunnel" in template
+    identity = _read(REPO / "bughunter" / "agents" / "bb-identity.md")
+    assert "operator_aliases.json" in identity
+    assert "Rule-11 tunnel page" in identity
+    assert "memory-only" in identity
+    manager = _read(REPO / "bughunter" / "agents" / "bb-manager.md")
+    assert "operator_aliases.json" in manager
+    assert "Rule-11 tunnel handoff" in manager
+
+
 def test_writer_never_writes_validation_json():
     text = _read(REPO / "bughunter" / "agents" / "bb-writer.md")
     assert "never write" in text.replace("\n", " ").lower()

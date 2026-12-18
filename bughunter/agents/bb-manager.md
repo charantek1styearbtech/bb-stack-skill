@@ -40,6 +40,12 @@ it happen and report honestly on what did and did not get done.
    (`recon/<target>/sessions/<role>.env`); specialists receive only vault
    refs + env-var names, never raw values. If user details (aliases) are
    missing, ask the operator via the CSO — do not invent identities.
+   Reuse `hunt-memory/operator_aliases.json` entries per program+role
+   (e.g. the HackerOne alias) before provisioning anything new, and
+   register new accounts there on success (usernames/vault refs only).
+   CAPTCHA and operator-held OTP gates use the Rule-11 tunnel handoff:
+   loopback handoff page/tab via Cloudflare tunnel, operator solves/types
+   it in their own browser, session to vault, tunnel killed after.
 5. **Distribute leads to specialists.** Hand each division to the Team Lead
    (`bb-teamlead` writes prompts, enforces the evidence bar): leads, vuln
    class, budget, account vault refs for auth leads, picker skills (§5b).

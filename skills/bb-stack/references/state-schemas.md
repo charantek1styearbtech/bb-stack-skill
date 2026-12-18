@@ -43,6 +43,7 @@ timestamps, and evidence refs so a fresh session resumes without re-asking.
     {"alias": "researcher+a@own.domain", "role": "attacker-A",
      "profile": "bb-example-A", "status": "ready|handoff:captcha|handoff:mfa|blocked_needs_alias",
      "vault_ref": "recon/example.com/sessions/attacker-A.env",
+     "alias_ref": "hunt-memory/operator_aliases.json#hackerone/attacker-A",
      "token_meta": {"keys": ["ATTACKER_A_ACCESS_TOKEN", "ATTACKER_A_COOKIE_HEADER"],
                     "access_exp": "2026-12-16T13:00:00Z", "fp_sha256_8": "a1b2c3d4"},
      "owns": ["org-A", "invoice-A1"]}
@@ -119,6 +120,29 @@ Q-ID), newest first, consume once (`answered` + `answer_sha256`), resume
 the task. Secret-looking answers are never stored here (vault/handback).
 At `expires_at` the question stays pending in the receipt; re-asking
 mints a new Q-ID and supersedes the old (late replies ignored).
+
+## Operator alias registry — `hunt-memory/operator_aliases.json` (Rule 11)
+
+Persistent across targets/programs, gitignored with `hunt-memory/`.
+Identity checks it **before every signup** and reuses matching
+program+role aliases (e.g. the HackerOne account) across hunts; updates
+`last_used_at`/`status` on use and registers new accounts on success:
+
+```json
+{"aliases": [
+  {"program": "hackerone", "platform": "hackerone.com",
+   "username": "operator_alias_h1", "email_alias": "researcher+h1@own.domain",
+   "role": "attacker-A", "portal_url": "https://hackerone.com/users/sign_up",
+   "target": "example.com", "vault_ref": "recon/example.com/sessions/attacker-A.env",
+   "created_at": "…", "last_used_at": "…",
+   "status": "ready|needs_reauth|handoff:captcha"}
+]}
+```
+
+**Never stored here:** passwords, OTPs, cookies, JWTs, 2FA seeds — a
+`vault_ref` pointer only. Reuse means logging in *as* that alias (the
+password comes from the operator / tunnel entry, never from this file);
+a missing role gets provisioned, then registered.
 
 ## MCP capability registry
 

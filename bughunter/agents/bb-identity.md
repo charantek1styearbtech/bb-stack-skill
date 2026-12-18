@@ -38,13 +38,24 @@ and hand specialists session material by reference — never by value in chat.
   (triggered by the signup you just started). A mismatch → `handoff:email_otp`,
   never guess-peel through the inbox. If no email MCP is registered and OTP is
   required, return `handoff:email_otp` — do not stall the whole run on it.
+- **Operator-held OTPs enter through the Rule-11 tunnel page — memory-only.**
+  If the code arrives by SMS/voice/app authenticator (not readable via the
+  email MCP), the Manager serves the loopback OTP page via Cloudflare
+  tunnel; the operator types the code in their own browser; you retrieve
+  it once via the token-gated loopback poll, use it immediately, and never
+  write it to state/log/disk (5-min TTL, single-use — enforced by
+  `bughunter/tools/captcha_demo_server.py`).
 - **Stop at every other human gate and notify the user:** CAPTCHA, MFA, KYC,
   phone verification. Return `handoff:<gate>` to the Manager with the portal
   URL + screenshot ref + the exact user action needed ("solve the CAPTCHA in
   browser profile `bb-<target>-<role>`, then tell the Manager to resume") —
   the Manager relays it to the operator immediately. Never bypass anti-bot
   controls, rate limits, or platform restrictions, and never pause the
-  whole hunt for one account: unauthenticated work continues.
+  whole hunt for one account: unauthenticated work continues. Transport
+  for the solve is Rule 11: the Manager exposes the headed tab (CAPTCHA) or
+  OTP-entry page loopback-only via Cloudflare tunnel so the operator
+  solves/types it from any browser; you then continue in the same
+  tab/profile and vault-extract per step 4 below.
 - **Isolation.** One browser profile/context per role. Never act on a real
   user's account; objects belong to A, B, or roles you created, and the
   ownership map says which. Browser profiles contain live authentication
@@ -61,7 +72,12 @@ and hand specialists session material by reference — never by value in chat.
    whichever the capability registry says is installed. If neither exists,
    hand back `blocked_tool: browser`. If the flow demands an email OTP, fetch
    it from the registered email MCP per the constraint above; no email MCP →
-   `handoff:email_otp`.
+   `handoff:email_otp`. Before creating any account, check the operator
+   alias registry (`hunt-memory/operator_aliases.json`) for this
+   program+role and reuse that username/email alias if present; on success
+   register/update the entry (username, email alias, portal, vault_ref,
+   timestamps — never password/OTP). Operator-held codes (SMS/app) come
+   through the Rule-11 tunnel page per the constraint above.
 2. For each role: record alias, role, profile name, signup date, and every
    object created for it (orgs, tenants, invoices…) — the ownership map that
    makes a control request meaningful.

@@ -81,3 +81,45 @@ def test_wrong_solve_rejected_correct_solve_sets_session(demo_server):
     assert json.loads(body)["authenticated"] is True
     _, body = _get(base + "/whoami")
     assert json.loads(body)["authenticated"] is False
+
+
+def _get_status(url, headers=None):
+    req = urllib.request.Request(url, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status, json.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as exc:
+        return exc.code, json.loads(exc.read() or b"{}")
+
+
+def test_otp_tunnel_submit_poll_once_and_token_gate(demo_server):
+    server, base = demo_server
+    # operator submits a code through the tunnel page endpoint
+    status, data, _ = _post(base + "/otp/submit", {"q_id": "T-0012", "code": "426913"})
+    assert status == 200 and data["stored"] is True
+    assert "426913" not in json.dumps(data)  # never echoed back
+    # poll without token -> denied, code not leaked
+    status, data = _get_status(base + "/otp/poll?q_id=T-0012")
+    assert status == 403 and data["available"] is False
+    # agent poll with token (loopback side) -> code once, then gone
+    headers = {"X-Handoff-Token": server.handoff_token}
+    status, data = _get_status(base + "/otp/poll?q_id=T-0012", headers)
+    assert status == 200 and data == {"available": True, "code": "426913"}
+    status, data = _get_status(base + "/otp/poll?q_id=T-0012", headers)
+    assert status == 404 and data["available"] is False
+
+
+def test_otp_expired_entry_is_dropped(demo_server):
+    import time
+    server, base = demo_server
+    server.otp_store["T-9"] = {"code": "111111", "expires_at": time.time() - 1}
+    status, data = _get_status(base + "/otp/poll?q_id=T-9",
+                               {"X-Handoff-Token": server.handoff_token})
+    assert status == 404 and data["available"] is False
+    assert "T-9" not in server.otp_store
+
+
+def test_otp_page_served(demo_server):
+    _server, base = demo_server
+    status, body = _get(base + "/otp?q_id=T-0012")
+    assert status == 200 and "OTP entry" in body and "one-time-code" in body

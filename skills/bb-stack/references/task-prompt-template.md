@@ -72,6 +72,13 @@ source labels preserved verbatim. Hypothesis fuel, never proof.>
 - Email OTP: if signup mails a code to the alias and an email MCP is
   registered, Identity may read the newest verification message once.
   The code is never recorded anywhere.
+- Tunnel handoff (Rule 11): CAPTCHA blocking the tab, or a code only the
+  operator holds (SMS/voice/app) → Manager serves the loopback handoff
+  page/tab via Cloudflare tunnel (127.0.0.1 bind only, short-lived URL);
+  the operator solves/types it in their own browser, the agent retrieves
+  the OTP once (memory-only, 5-min TTL, single-use, token-gated loopback
+  poll) or vaults the resulting session. Check
+  `hunt-memory/operator_aliases.json` first — reuse program aliases.
 - Methods permitted: <GET/HEAD… | +POST on own objects | …>
 - Budget: max_turns=<> max_minutes=<> max_requests=<>
 - Tools granted: <MCPs/tools this task may drive (burp/browser/playwright/email/curl) — full session inheritance, restraint stated here; nothing here may require a tool this harness does not provide>
@@ -102,6 +109,8 @@ returned in the §8 shape. Partial results go in saw_elsewhere, not prose.
 - question_pending:email      — needs operator answer; return the question to
   the Manager (Ground Rule 10: Manager emails it with a Q-ID subject, task
   parks in pending_questions[], operator answers by Gmail reply)
+- handoff:otp_tunnel          — operator-held code needed; Manager tunnel
+  OTP page (Rule 11), operator types it in their browser
 - out_of_scope_seen           — would leave the §7 list
 - unsafe_action               — needs operator go-ahead (e.g. PUT/DELETE)
 ```
