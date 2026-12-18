@@ -99,6 +99,9 @@ returned in the §8 shape. Partial results go in saw_elsewhere, not prose.
 - blocked_tool: <name>        — granted tool missing/failing
 - handoff:<gate>              — CAPTCHA / MFA / KYC / email verification
 - blocked_needs_alias         — account required, none mapped
+- question_pending:email      — needs operator answer; return the question to
+  the Manager (Ground Rule 10: Manager emails it with a Q-ID subject, task
+  parks in pending_questions[], operator answers by Gmail reply)
 - out_of_scope_seen           — would leave the §7 list
 - unsafe_action               — needs operator go-ahead (e.g. PUT/DELETE)
 ```

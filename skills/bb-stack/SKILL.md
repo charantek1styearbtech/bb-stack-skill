@@ -159,6 +159,31 @@ unparseable assets stay out in both modes (fail closed on garbage). Record
 `--scope-mode denylist` so code and policy agree. Agents cannot modify
 another agent's
    evidence or the authoritative lead/finding status — only the CSO can.
+10. **Operator questions travel by email reply; the stack waits for the
+   answer.** When any agent needs an operator answer (Autonomy-policy
+   triggers below), it never improvises one or blocks the run: the worker
+   returns `question_pending` to the Manager, and the **Manager (sole
+   sender)** emails the question via the registered email MCP to the
+   operator alias — subject `bb-stack question [<Q-ID>] <target> —
+   <task-id>`, body carrying the question, options if any, context refs
+   (no secrets), and "Reply to this email with the subject unchanged;
+   put your answer on the first line." The CSO approves wording for
+   scope/unsafe-action questions. The question is recorded in state
+   `pending_questions[]` (`q_id`, task, lead, subject, `sent_at`,
+   `expires_at`, `status=awaiting_reply`) and that task parks — all other
+   work continues, nobody busy-waits. **Every iteration starts by polling
+   the mailbox**: accept only replies from the operator's configured
+   address matching an open Q-ID (subject `Re:` + Q-ID), newest first,
+   consume once (`status=answered`, answer + `answered_at` +
+   `answer_sha256` recorded), then resume the task. Secret-looking
+   answers (OTPs/tokens/passwords) are never stored in state — vault or
+   handback path instead. Unanswered at `expires_at` it stays pending in
+   the receipt; re-asking mints a new Q-ID and marks the old
+   `superseded` (late replies to superseded Q-IDs ignored). Urgent
+   interactive gates (CAPTCHA tab handoff, live tmux permission prompts)
+   still answer live in-session; email is the async default when the
+   operator is away. No email MCP configured → fallback is receipt
+   `blocked_on_operator` only; never guess an answer.
 
 ## Parse (Stage 0)
 
@@ -459,6 +484,13 @@ fits, whether a finding gets Blue/QA review, whether a report is drafted, and
 reading an email OTP for your own alias via the registered email MCP.
 Never interrupt for ordinary research sequencing.
 
+**How asking works (Ground Rule 10):** every operator question goes by
+email — Manager sends it with a Q-ID subject, the task parks in state
+`pending_questions[]`, and the stack waits for the operator's Gmail reply.
+The Manager polls the mailbox at the start of every iteration and resumes
+answered tasks. Specialists never email the operator directly (Identity
+OTP reads and the writer's finding notification are the only other mail).
+
 ## MCP orchestration
 
 Discover at runtime; never assume a server exists. Record per tool: name,
@@ -474,7 +506,7 @@ may drive them:
 | **burp** (SSE, `127.0.0.1:9876`) | `bb-spec-ssrf`, `bb-spec-sqli`, `bb-spec-race`, `bb-spec-logic`, `bb-spec-apimisconfig`, `bb-spec-idor` | Repeater/Intruder, Collaborator callbacks, proxy-history mining, parameter discovery |
 | **browsermcp** | `bb-spec-xss`, `bb-spec-csrf`, `bb-spec-ato`, `bb-spec-logic` | real-browser navigation, execution proof, state-changing flows |
 | **playwright** | `bb-identity`, `bb-spec-ato`, `bb-spec-idor` | repeatable flows, two isolated profiles, evidence capture |
-| **email** | `bb-identity` (with `bb-spec-ato` for its own alias) | signup / password-reset OTP for the operator's alias — read once, used at once, never persisted |
+| **email** | `bb-identity` (with `bb-spec-ato` for its own alias); `bb-manager` for Rule-10 questions | signup / password-reset OTP for the operator's alias — read once, used at once, never persisted; Manager sends/polls operator-question mail (Q-ID subjects, replies consumed once) |
 | **hackerone / bughunter** | `bb-cso`, `bb-manager`, `bb-writer` | program scope + policy, disclosed-report precedent |
 
 Any seat may drive burp/browser/playwright/email MCPs (and curl) when its
@@ -527,7 +559,8 @@ Stale workers' partial outputs are quarantined as superseded, never merged.
 
 Leads worked · claims · kills with reasons · findings ready for human submit ·
 coverage gap (any `hunt-*` class never invoked is a pipeline gap, not a clean
-target) · pending/blocked items · `stop_reason` (which Stage-6 exit fired) ·
+target) · pending/blocked items · pending operator questions (Rule-10
+Q-IDs awaiting email reply) · `stop_reason` (which Stage-6 exit fired) ·
 **models per role** (`specialist/adversary/blue/qa/auditor` + `single_model_run`
 — a run where one model played every role, finder included, is visibly weaker
 and must say so) · state ref (`recon/<target>/bb-stack.json`).

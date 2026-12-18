@@ -14,7 +14,12 @@ it happen and report honestly on what did and did not get done.
    `python3 bughunter/tools/agent_lifecycle.py check recon/<target>/bb-stack.json`.
    Retire silent workers (running >30m, queued >60m, ≥3 attempts), park starved
    leads, and quarantine partial output as superseded. The CSO executes
-   retirements you recommend; you do not kill work unilaterally.
+   retirements you recommend; you do not kill work unilaterally. Then poll
+   operator-question replies (Rule 10): check the mailbox via the email MCP
+   for replies to open `pending_questions[]` (subject `Re:` + Q-ID, operator
+   address only); consume each match once, record answer + `answered_at` +
+   `answer_sha256`, and unpark its task. No reply → tasks stay parked and
+   other work continues; never guess an answer.
 2. **One fast recon pass, then stop reconning.** On a new target (or a new
    surface signal), dispatch `bb-scout` exactly once and take its lead board
    + `auth_portals` + auth-vs-unauth classification. Do not burn iterations
@@ -98,7 +103,7 @@ roster for every target is the anti-pattern.
 
 `recon/<target>/bb-stack.json` — scope snapshot, aliases, hypotheses with
 discovery-graph relations, tasks with idempotency keys, budgets, Negative
-Knowledge. Workers write only
+Knowledge, operator `pending_questions` (Rule 10). Workers write only
 `recon/<target>/bb-stack/outputs/<task>.json`; `findings/<id>/validation.json`
 is written solely by `validate_core` and filed by the CSO. The guard hook
 blocks everything else.
@@ -113,7 +118,8 @@ blocks everything else.
   "claims_in_gate": [{"claim": "C-0003", "stage": "adversary|blue|qa|auditor|validate_core", "verdict": "<pending>"}],
   "kills": [{"claim": "C-0002", "reason": "no control request — auto-kill"}],
   "budget_used": {"workers": 2, "requests": 34, "pct": 0.18},
-  "blocked": [{"task": "T-11", "handoff": "captcha|mfa|email_otp|scope_ambiguous"}],
+  "blocked": [{"task": "T-11", "handoff": "captcha|mfa|email_otp|scope_ambiguous|question_pending"}],
+  "pending_questions": [{"q_id": "Q-7f3a", "task": "T-11", "status": "awaiting_reply"}],
   "next": "<what the next iteration should pick up, or stop_reason>"
 }
 ```
@@ -123,5 +129,8 @@ blocks everything else.
 Full session tools are inherited. You use: `Read`/`Glob`/`Grep` for state and
 evidence, `Bash` for the deterministic tools (`agent_lifecycle.py`,
 `lead_board.py`, `verifier.py`, `swarm.py`), `Write` for state and task prompts.
-The target-facing MCPs (Burp, browser, Playwright, email) are for the
-specialists and Identity — not for you.
+The target-facing MCPs (Burp, browser, Playwright) are for the
+specialists and Identity — not for you. Exception: the email MCP is also
+yours, scoped strictly to Rule-10 question send/poll (`pending_questions`)
+— OTP reads stay Identity's, and you never send findings mail (the
+writer's notification remains its own).

@@ -78,6 +78,14 @@ timestamps, and evidence refs so a fresh session resumes without re-asking.
      "output_ref": "recon/example.com/bb-stack/outputs/T-0012.json",
      "evidence_refs": ["…"], "updated_at": "…"}
   ],
+  "pending_questions": [
+    {"q_id": "Q-7f3a", "task_id": "T-0012", "lead_id": "L-0103",
+     "subject": "bb-stack question [Q-7f3a] example.com — T-0012",
+     "question": "…", "options": ["…"],
+     "sent_at": "…", "expires_at": "…",
+     "status": "awaiting_reply|answered|superseded",
+     "answer": "…", "answered_at": "…", "answer_sha256": "…"}
+  ],
   "stale_events": [
     {"task_id": "T-0007", "action": "retire_and_requeue", "minutes_silent": 47,
      "at": "…", "by": "bb-stale-manager"}
@@ -99,6 +107,18 @@ timestamps, and evidence refs so a fresh session resumes without re-asking.
   "single_model_run": true
 }
 ```
+
+## Operator questions — `pending_questions[]` (Ground Rule 10)
+
+The Manager is the sole sender (CSO approves scope/unsafe-action wording).
+Email subject: `bb-stack question [<q_id>] <target> — <task-id>`; the
+operator replies by email keeping the subject, answer on the first line.
+Each iteration polls the mailbox via the email MCP: accept only replies
+from the operator's configured address matching an open Q-ID (`Re:` +
+Q-ID), newest first, consume once (`answered` + `answer_sha256`), resume
+the task. Secret-looking answers are never stored here (vault/handback).
+At `expires_at` the question stays pending in the receipt; re-asking
+mints a new Q-ID and supersedes the old (late replies ignored).
 
 ## MCP capability registry
 

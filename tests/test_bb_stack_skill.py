@@ -283,6 +283,38 @@ def test_operator_god_specialist_cap_and_scope_precedence():
     assert "default 2" in command
 
 
+def test_email_question_rule10_wait_for_gmail_reply():
+    """Rule 10: operator questions go out by email (Manager = sole sender,
+    Q-ID subject), the task parks in pending_questions, and the stack waits
+    for the operator's Gmail reply — polled each iteration, consumed once,
+    sender-allowlisted, secret-looking answers never stored in state."""
+    skill = _read(SKILL_DIR / "SKILL.md")
+    assert "Operator questions travel by email reply" in skill
+    assert "bb-stack question [<Q-ID>]" in skill
+    assert "pending_questions[]" in skill
+    assert "question_pending" in skill
+    assert "awaiting_reply" in skill and "superseded" in skill
+    assert "answer_sha256" in skill
+    assert "never guess an answer" in skill
+    # CAPTCHA/live gates stay interactive; email is the async default
+    assert "still answer live in-session" in skill
+    schema = _read(SKILL_DIR / "references" / "state-schemas.md")
+    assert '"pending_questions"' in schema
+    assert "answer_sha256" in schema and "awaiting_reply|answered|superseded" in schema
+    assert "Operator questions — `pending_questions[]`" in schema
+    template = _read(SKILL_DIR / "references" / "task-prompt-template.md")
+    assert "question_pending:email" in template
+    manager = _read(REPO / "bughunter" / "agents" / "bb-manager.md")
+    assert "poll" in manager.lower() and "pending_questions" in manager
+    assert '"pending_questions": [{"q_id"' in manager.replace("\n", " ").replace("  ", " ") or \
+        '"pending_questions"' in manager
+    assert "question_pending" in manager
+    assert "scoped strictly to Rule-10 question send/poll" in manager
+    cso = _read(REPO / "bughunter" / "agents" / "bb-cso.md")
+    assert "pending_questions" in cso and "sole sender" in cso
+    assert "Never" in cso and "guess an operator answer" in cso
+
+
 def test_writer_never_writes_validation_json():
     text = _read(REPO / "bughunter" / "agents" / "bb-writer.md")
     assert "never write" in text.replace("\n", " ").lower()

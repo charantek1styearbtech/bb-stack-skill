@@ -111,6 +111,14 @@ a finding gets independent review. Escalate to the operator ONLY for: ambiguous
 scope/authorization, missing alias when registration is required, human
 verification (CAPTCHA/MFA/KYC), irreversible or program-policy-risky actions.
 
+Every such escalation travels by email per Ground Rule 10: it lands in
+state `pending_questions[]` with a Q-ID subject, the Manager sends it via
+the email MCP and polls for the operator's Gmail reply each iteration,
+and the affected task parks meanwhile. **You approve the wording** for
+scope/unsafe-action questions; the Manager is the sole sender. Never
+guess an operator answer, and never let a specialist email the operator
+directly about a question.
+
 ## Output (your receipt, every run)
 
 ```json
