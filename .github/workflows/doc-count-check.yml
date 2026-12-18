@@ -1,0 +1,81 @@
+name: doc-count-check
+
+# Keeps skill/command counts in docs honest against what's actually on disk.
+# Catches stale numbers (e.g. "71 SKILL.md files" after the bundle grew to 82)
+# before they merge. No external dependencies — stdlib Python only.
+
+on:
+  pull_request:
+    paths:
+      - "skills/**"
+      - "commands/**"
+      - "README.md"
+      - "docs/commands.md"
+      - "docs/elementalsouls/INSTALL.md"
+      - "docs/elementalsouls/SECURITY.md"
+      - "docs/elementalsouls/USAGE.md"
+      - "docs/elementalsouls/_config.yml"
+      - "docs/elementalsouls/_layouts/home.html"
+      - "docs/elementalsouls/architecture.md"
+      - "docs/elementalsouls/assets/architecture-overview.svg"
+      - "docs/elementalsouls/assets/capability-map.svg"
+      - "docs/elementalsouls/credits.md"
+      - "docs/elementalsouls/index.md"
+      - "docs/elementalsouls/multi-harness.md"
+      - "docs/elementalsouls/skills.md"
+      - ".claude-plugin/marketplace.json"
+      - ".claude-plugin/plugin.json"
+      - "assets/architecture-overview.svg"
+      - "assets/banner-v2.svg"
+      - "assets/capability-map.svg"
+      - "scripts/check_doc_counts.py"
+      - "scripts/test_doc_counts.py"
+      - ".github/workflows/doc-count-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "skills/**"
+      - "commands/**"
+      - "README.md"
+      - "docs/commands.md"
+      - "docs/elementalsouls/INSTALL.md"
+      - "docs/elementalsouls/SECURITY.md"
+      - "docs/elementalsouls/USAGE.md"
+      - "docs/elementalsouls/_config.yml"
+      - "docs/elementalsouls/_layouts/home.html"
+      - "docs/elementalsouls/architecture.md"
+      - "docs/elementalsouls/assets/architecture-overview.svg"
+      - "docs/elementalsouls/assets/capability-map.svg"
+      - "docs/elementalsouls/credits.md"
+      - "docs/elementalsouls/index.md"
+      - "docs/elementalsouls/multi-harness.md"
+      - "docs/elementalsouls/skills.md"
+      - ".claude-plugin/marketplace.json"
+      - ".claude-plugin/plugin.json"
+      - "assets/architecture-overview.svg"
+      - "assets/banner-v2.svg"
+      - "assets/capability-map.svg"
+      - "scripts/check_doc_counts.py"
+      - "scripts/test_doc_counts.py"
+      - ".github/workflows/doc-count-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check doc counts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the count checker and workflow coverage
+        run: python3 scripts/test_doc_counts.py
+
+      - name: Verify skill/command counts in docs match disk
+        run: python3 scripts/check_doc_counts.py

@@ -1,0 +1,111 @@
+# ── Engagement artifacts — NEVER commit ────────────────────────────────
+# These land in your local working dirs but must not enter the repo.
+findings/
+recon/
+reports/
+targets/
+hunt-memory/
+memory/leads/
+memory/hunt-memory/
+evidence/
+submissions.txt
+notes.md
+/scope.md
+CLAUDE.md.local
+# Roast skill run state (skills/roast: --delta/--triage/export artifacts)
+.roast/
+/roast.json
+# Generated OpenCode project install (./install.sh --agent opencode --project);
+# canonical source is skills/ + commands/, mirrored copies live here locally
+.opencode/
+
+# ── Secrets ─────────────────────────────────────────────────────────────
+.env
+.env.local
+*.pem
+*.key
+*-credentials.json
+secrets.txt
+api_keys.txt
+config.json
+*.burp
+*.json.bak
+.private/
+
+# ── Local control sockets (short paths for AF_UNIX) ─────────────────────
+.ctl/
+
+# ── Editor / OS ─────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+._*
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+*.p12
+*.cer
+*.p8
+AuthKey_*.p8
+
+# ── Python ──────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyc
+.venv/
+.venv-*/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# ── Node (if anyone adds tooling later) ─────────────────────────────────
+node_modules/
+
+# ── Logs and tool output ────────────────────────────────────────────────
+*.log
+*.txt.bak
+*.out
+nmap-output/
+.atlas/
+.forge/
+
+# ── Reports / evidence assets (but keep the display assets) ─────────────
+*.har
+*.png
+*.jpg
+*.jpeg
+*.mp4
+*.mov
+!assets/*.png
+!assets/*.jpg
+!assets/*.jpeg
+!assets/sponsors/*.png
+!.claude-plugin/icon.png
+
+# ── Report-harvest pipeline: local runtime artifacts ────────────────────
+# (the raw corpus names real programs; drafts/gaps are pre-curation).
+research/reports/raw/
+research/reports/drafts/
+research/reports/gaps.md
+research/reports/processed.json
+
+# ── Local-only artifacts ────────────────────────────────────────────────
+.obsidian/
+graphify-out/
+maintainer-only plaintext client-identifier denylist
+scripts/.identifier-denylist.local
+New_version/
+
+# ── Vendored upstream clones ────────────────────────────────────────────
+# Kept locally for provenance and upstream diffing, in a SIBLING directory
+# (../claude-bug-bounty-vendor/). They must NOT live inside the plugin root:
+# each clone carries its own .claude-plugin/, which Claude Code would
+# discover as a nested plugin and register a second, duplicate set of hooks.
+vendor/
+../claude-bug-bounty-vendor/
+
+# ── Claude Code per-project settings (auto-generated) ───────────────────
+.claude/

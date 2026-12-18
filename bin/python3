@@ -1,0 +1,63 @@
+#!/bin/sh
+# ---------------------------------------------------------------------------
+# python3 shim — makes `python3 ...` work on every platform.
+#
+# Why this exists
+# ---------------
+# `python3` is the POSIX name for the interpreter. It does NOT exist on
+# Windows, where the interpreter is `python` (and the launcher is `py -3`).
+# This plugin's commands and skills invoke `python3 ...` in ~130 places, so
+# on Windows every one of those instructions fails with
+# "python3: command not found" — which takes down /recon, /hunt, /scope and
+# the hunt-* skills.
+#
+# A plugin's `bin/` directory is added to the PATH of the Bash tool, so
+# dropping this file there makes `python3` resolve to the real interpreter on
+# Windows, while on macOS/Linux it simply forwards to the system python3.
+#
+# THE RECURSION TRAP
+# ------------------
+# This file is itself named `python3`, so a naive `command -v python3` finds
+# THIS SCRIPT and exec'ing it would loop forever. Every lookup below
+# therefore skips this file's own path, and the search starts from the real
+# `python3` on the PATH with this directory removed.
+#
+# Resolution order: python3 (not this file), python, py -3.
+#
+# Note: `bin/python3` is a POSIX shell script, so it is invoked THROUGH bash
+# (`bash bin/python3 ...`), which is how the hooks and the plugin's own
+# tooling call it. On Windows the Bash tool and Claude Code's shell hooks
+# both use Git Bash, so bash is always present.
+# ---------------------------------------------------------------------------
+
+_self="$0"
+case "$_self" in
+    /*) ;;
+    *) _self="$(command -v -- "$_self" 2>/dev/null || echo "$_self")" ;;
+esac
+
+# A python3 that is NOT this shim.
+_real_python3=""
+for _candidate in $(command -v -a python3 2>/dev/null || command -v python3 2>/dev/null); do
+    case "$_candidate" in
+        "$_self") continue ;;
+        *) _real_python3="$_candidate"; break ;;
+    esac
+done
+
+if [ -n "$_real_python3" ]; then
+    exec "$_real_python3" "$@"
+fi
+
+if command -v python >/dev/null 2>&1; then
+    exec python "$@"
+fi
+
+if command -v py >/dev/null 2>&1; then
+    exec py -3 "$@"
+fi
+
+echo "python3: no Python interpreter found (tried python3, python, py -3)" >&2
+echo "python3: install Python 3.10+ and make sure it is on PATH" >&2
+echo "python3:   https://www.python.org/downloads/" >&2
+exit 127

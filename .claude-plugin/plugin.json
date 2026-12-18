@@ -1,0 +1,127 @@
+{
+  "name": "bug-bounty-hunter",
+  "displayName": "Bug Bounty Hunter",
+  "version": "1.0.1",
+  "description": "Unified bug-bounty toolkit: AwareXone's execution layer (recon, agents, validation gates, HackerOne/Burp MCP) fused with ElementalSouls's knowledge layer (31 skills incl. the bb-stack command center and general security skills: cloud, mobile, web3, OSINT, reverse engineering, LLM audits). 63 slash commands included. One shared data root for scope, findings, reports and memory.",
+  "author": {
+    "name": "AwareXone and ElementalSouls",
+    "url": "https://github.com/awarexone/Agentic-Bug-Hunter"
+  },
+  "homepage": "https://github.com/awarexone/Agentic-Bug-Hunter",
+  "repository": "https://github.com/awarexone/Agentic-Bug-Hunter",
+  "license": "MIT",
+  "keywords": [
+    "bug-bounty",
+    "security",
+    "recon",
+    "vulnerability-hunting",
+    "pentest",
+    "hackerone",
+    "bugcrowd",
+    "immunefi",
+    "red-team"
+  ],
+  "commands": "./commands",
+  "skills": "./skills",
+  "agents": [
+    "./bughunter/agents/autopilot.md",
+    "./bughunter/agents/bb-adversary.md",
+    "./bughunter/agents/bb-appintel.md",
+    "./bughunter/agents/bb-blue.md",
+    "./bughunter/agents/bb-ceo.md",
+    "./bughunter/agents/bb-chainer.md",
+    "./bughunter/agents/bb-cso.md",
+    "./bughunter/agents/bb-evidence-auditor.md",
+    "./bughunter/agents/bb-identity.md",
+    "./bughunter/agents/bb-manager.md",
+    "./bughunter/agents/bb-prompt-engineer.md",
+    "./bughunter/agents/bb-qa.md",
+    "./bughunter/agents/bb-scout.md",
+    "./bughunter/agents/bb-spec-apimisconfig.md",
+    "./bughunter/agents/bb-spec-ato.md",
+    "./bughunter/agents/bb-spec-chain.md",
+    "./bughunter/agents/bb-spec-csrf.md",
+    "./bughunter/agents/bb-spec-idor.md",
+    "./bughunter/agents/bb-spec-logic.md",
+    "./bughunter/agents/bb-spec-race.md",
+    "./bughunter/agents/bb-spec-sqli.md",
+    "./bughunter/agents/bb-spec-ssrf.md",
+    "./bughunter/agents/bb-spec-xss.md",
+    "./bughunter/agents/bb-specialist.md",
+    "./bughunter/agents/bb-stale-manager.md",
+    "./bughunter/agents/bb-teamlead.md",
+    "./bughunter/agents/bb-validator.md",
+    "./bughunter/agents/bb-writer.md",
+    "./bughunter/agents/chain-builder.md",
+    "./bughunter/agents/credential-hunter.md",
+    "./bughunter/agents/recon-agent.md",
+    "./bughunter/agents/recon-ranker.md",
+    "./bughunter/agents/report-writer.md",
+    "./bughunter/agents/token-auditor.md",
+    "./bughunter/agents/validator.md",
+    "./bughunter/agents/web3-auditor.md"
+  ],
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": {
+    "hackerone": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-project",
+        "--python",
+        "3.14",
+        "${CLAUDE_PLUGIN_ROOT}/mcp/hackerone/server.py"
+      ],
+      "env": {
+        "HACKERONE_API_USERNAME": "${user_config.hackerone_api_username}",
+        "HACKERONE_API_TOKEN": "${user_config.hackerone_api_token}"
+      }
+    },
+    "bughunter": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-project",
+        "--python",
+        "3.14",
+        "${CLAUDE_PLUGIN_ROOT}/bughunter/mcp/bughunter-mcp/server.py"
+      ]
+    },
+    "email": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["@codefuturist/email-mcp", "stdio"]
+    }
+  },
+  "userConfig": {
+    "hackerone_api_username": {
+      "type": "string",
+      "title": "HackerOne API username (optional)",
+      "description": "Only for HackerOne bug bounty work: lets the HackerOne MCP read your private programs and your own reports. Leave blank if you don't need it.",
+      "required": false
+    },
+    "hackerone_api_token": {
+      "type": "string",
+      "title": "HackerOne API token (optional)",
+      "description": "Goes with the username; create it under HackerOne Settings > API Token. Kept in secure storage. Leave blank if you don't need it.",
+      "sensitive": true,
+      "required": false
+    }
+  },
+  "network": {
+    "hosts": [
+      "api.hackerone.com",
+      "hackerone.com",
+      "accounts.google.com",
+      "oauth2.googleapis.com",
+      "api.github.com",
+      "github.com",
+      "raw.githubusercontent.com",
+      "api.pwnedpasswords.com",
+      "services.nvd.nist.gov",
+      "endoflife.date",
+      "security.snyk.io",
+      "www.first.org"
+    ]
+  }
+}

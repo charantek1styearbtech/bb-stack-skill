@@ -1,0 +1,18 @@
+# core.txt — the always-on skill set (the "Core-N" concept from gstack).
+#
+# Every skill listed here has its frontmatter injected into every session.
+# Everything NOT listed stays installed but opt-in: it still auto-activates by
+# description when relevant, but you do not pay its cost on every turn.
+#
+# Measure the bill with:
+#   python3 bughunter/tools/context_bill.py --core bughunter/packs/core.txt
+#
+# Rule of thumb: keep this under ~2500 estimated tokens. Add a skill here only
+# when you would be annoyed if it did not load.
+#
+# 2026-12-16: bug-bounty-only skills were removed from this folder's Claude
+# config (skills/ hunt-*, bb workflow, triage/evidence/reporting, web2-*).
+# Only the bb-stack router remains always-on; general security skills stay
+# opt-in in skills/.
+
+bb-stack
